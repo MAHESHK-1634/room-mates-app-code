@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Verify the user is signed in with Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Primary room administrator check
+    function isAdmin(roomId) {
+      return isAuthenticated() && (
+        request.auth.token.email == 'kmahesh10634@gmail.com' ||
+        (
+          exists(/databases/$(database)/documents/rooms/$(roomId)/roommates/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/rooms/$(roomId)/roommates/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+    }
+
+    match /rooms/{roomId} {
+      // Roommates can read room metadata; only Admin can modify
+      allow read: if isAuthenticated();
+      allow write: if isAdmin(roomId);
+
+      // Expenses: Roommates have read-only access; Admin has full CRUD
+      match /expenses/{expenseId} {
+        allow read: if isAuthenticated();
+        allow create, update, delete: if isAdmin(roomId);
+      }
+
+      // Money Collections: Roommates have read-only access; Admin has full CRUD
+      match /collections/{collectionId} {
+        allow read: if isAuthenticated();
+        allow create, update, delete: if isAdmin(roomId);
+      }
+
+      // Roommates list: Roommates can read; Admin manages members
+      match /roommates/{memberId} {
+        allow read: if isAuthenticated();
+        allow create, update, delete: if isAdmin(roomId);
+      }
+    }
+  }
+}

@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Release signing & environment secrets
+android/key.properties
+*.jks
+*.keystore
+.env
+.env.*
+Thumbs.db
